@@ -20,8 +20,8 @@ impl Registry {
         })
     }
 
-    pub fn new(path: String) -> Self {
-        let as_objects = std::fs::read_dir(std::format!("{}/data/aut-num/", path)).unwrap();
+    pub fn new(path: &str) -> Self {
+        let as_objects = std::fs::read_dir(std::format!("{path}/data/aut-num/")).unwrap();
         let as_objects_parsed: Vec<Object> = as_objects
             .filter_map(|obj| {
                 let path = obj.ok()?.path();
@@ -30,7 +30,7 @@ impl Registry {
                 Some(Object::into_owned(rpsl::parse_object(&text).ok()?))
             })
             .collect();
-        let mnt_objects = std::fs::read_dir(std::format!("{}/data/mntner/", path)).unwrap();
+        let mnt_objects = std::fs::read_dir(std::format!("{path}/data/mntner/")).unwrap();
         let mnt_objects_parsed: Vec<Object> = mnt_objects
             .filter_map(|obj| {
                 let path = obj.ok()?.path();
@@ -44,11 +44,7 @@ impl Registry {
             let Some(asn) = obj.get("aut-num").into_iter().next() else {
                 continue;
             };
-            let maintainers = obj
-                .get("mnt-by")
-                .into_iter()
-                .map(|name| name.to_owned())
-                .collect();
+            let maintainers = obj.get("mnt-by").into_iter().map(str::to_owned).collect();
 
             registry.asns.insert(asn.to_owned(), maintainers);
         }
