@@ -1,0 +1,33 @@
+image: nixos/latest
+
+submitter:
+  git.sr.ht:
+    enabled: true
+    allow-refs:
+      - "refs/heads/*"
+      - "refs/tags/*"
+
+sources:
+  - https://git.sr.ht/~xqtc/tsunagi
+
+secrets:
+  - 9f6ce792-c9c3-4ce7-84e0-e05fbdea5133
+
+environment:
+  NIX_CONFIG: experimental-features = nix-command flakes
+
+tasks:
+  - mirror: |
+      set -eu
+      cd tsunagi
+      mkdir -p ~/.ssh
+      echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >> ~/.ssh/known_hosts
+      export GIT_SSH_COMMAND='ssh -o BatchMode=yes -o StrictHostKeyChecking=yes'
+      git fetch --prune --no-tags origin \
+          '+refs/heads/*:refs/mirror/heads/*' '+refs/tags/*:refs/mirror/tags/*'
+      git push --atomic --force --prune git@github.com:xqtc161/tsunagi.git \
+          'refs/mirror/heads/*:refs/heads/*' 'refs/mirror/tags/*:refs/tags/*'
+
+  - build: |
+      cd tsunagi || exit 1
+      nix build
