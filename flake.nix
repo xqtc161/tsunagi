@@ -1,5 +1,5 @@
 {
-  description = "Rust development shell and package for tsunagi";
+  description = "Rust development shell and workspace package for tsunagi";
 
   inputs = {
     nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
@@ -27,7 +27,10 @@
         p: p.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml
       );
       commonArgs = {
+        pname = "tsunagi";
+        version = (builtins.fromTOML (builtins.readFile ./Cargo.toml)).workspace.package.version;
         src = craneLib.cleanCargoSource ./.;
+        cargoExtraArgs = "--locked --workspace";
         strictDeps = true;
         nativeBuildInputs = [
           pkgs.cmake
@@ -45,7 +48,10 @@
       checks.${system} = {
         package = self.packages.${system}.default;
         clippy = craneLib.cargoClippy (buildArgs // { cargoClippyExtraArgs = "--all-targets"; });
-        fmt = craneLib.cargoFmt { inherit (commonArgs) src; };
+        fmt = craneLib.cargoFmt {
+          inherit (commonArgs) pname version src;
+          cargoExtraArgs = "--all";
+        };
       };
 
       devShells.${system}.default = craneLib.devShell {
